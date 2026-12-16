@@ -36,6 +36,43 @@ export interface SolarProject {
   surveyNote?: string;
 }
 
+export interface CommunitySolarPlan {
+  apartmentId: string;
+  commonAreaDemandKwh: number;
+  commonAreaSolarKwh: number;
+  individualEligibleUserIds: string[];
+  commonAreaCostInr: number;
+  individualSolarCostInr: number;
+  commonCapitalShares: Record<string, number>;
+  individualCapitalShares: Record<string, number>;
+  associationReserveInr: number;
+  approvedCapitalContributionsInr: number;
+  associationFinancingInr: number;
+  pledgedInr: number;
+  receivedInr: number;
+  approvalsRecorded: boolean;
+  approvalReference: string;
+  isConfigured: boolean;
+  updatedAt: string;
+}
+
+export type MaintenanceStatus = 'scheduled' | 'requested' | 'in-progress' | 'completed';
+export type MaintenanceCategory = 'cleaning' | 'inspection' | 'repair' | 'other';
+
+export interface MaintenanceItem {
+  id: string;
+  apartmentId: string;
+  title: string;
+  details: string;
+  category: MaintenanceCategory;
+  status: MaintenanceStatus;
+  dueDate: string;
+  createdBy: string;
+  createdAt: string;
+  completedAt?: string;
+  costInr?: number;
+}
+
 export type AllocationMethod = 'equal' | 'consumption' | 'contribution' | 'hybrid';
 
 export interface AllocationRun {
@@ -95,6 +132,8 @@ export interface AppState {
   users: User[];
   apartments: Apartment[];
   projects: SolarProject[];
+  solarPlans: CommunitySolarPlan[];
+  maintenanceItems: MaintenanceItem[];
   allocations: AllocationRun[];
   transactions: WalletTransaction[];
   proposals: Proposal[];
