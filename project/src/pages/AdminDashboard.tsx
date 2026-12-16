@@ -4,10 +4,11 @@ import { Card, PageHeader } from '@/components/ui';
 import { useStore, useApartmentData } from '@/lib/store';
 import { calculateSolar } from '@/lib/calculator';
 import { inr, num, dateLabel } from '@/lib/format';
-import { IndianRupee, Users, Zap, Vote, ArrowRight, UserCheck, ClipboardList, PanelTop } from 'lucide-react';
+import { IndianRupee, Users, Zap, Vote, ArrowRight, UserCheck, ClipboardList, PanelTop, WalletCards, Wrench } from 'lucide-react';
 import { StatCard } from '@/components/ui';
 import { JoiningCodeCard, ApartmentSummary } from '@/pages/Apartment';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { calculateSolarPlan } from '@/lib/solarPlanning';
 
 export function AdminDashboard() {
   const { state, user } = useStore();
@@ -22,6 +23,10 @@ export function AdminDashboard() {
   const residentCount = members.filter((member) => member.role === 'resident').length;
 
   const calc = project ? calculateSolar(project) : null;
+  const solarPlan = state.solarPlans.find((plan) => plan.apartmentId === apartment?.id);
+  const planSummary = solarPlan && project
+    ? calculateSolarPlan(solarPlan, project, members.filter((member) => member.role === 'resident'))
+    : null;
 
   const chartData = state.allocations
     .filter((a) => a.apartmentId === apartment?.id)
@@ -38,11 +43,12 @@ export function AdminDashboard() {
         action={<div className="flex flex-wrap gap-2"><Link to="/planner" className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-700 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50">Plan rooftop</Link><Link to="/allocation" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">Run allocation <ArrowRight className="h-4 w-4" /></Link></div>}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard icon={<Users className="h-5 w-5" />} label="Registered residents" value={num(residentCount)} sub={`${pendingRequests.length} pending request(s)`} />
         <StatCard icon={<Zap className="h-5 w-5" />} label="Planned capacity" value={calc ? `${num(calc.capacityKw, 1)} kW` : 'Not set'} sub={calc ? `${num(calc.panelCount)} panels` : 'Use the calculator'} />
-        <StatCard icon={<IndianRupee className="h-5 w-5" />} label="Last month net savings" value={latestAlloc ? inr(latestAlloc.totalSavings - latestAlloc.maintenanceReserve, true) : '—'} sub={latestAlloc ? `${latestAlloc.month} · hybrid` : ''} />
+        <StatCard icon={<IndianRupee className="h-5 w-5" />} label="Latest allocation net savings" value={latestAlloc ? inr(latestAlloc.totalSavings - latestAlloc.maintenanceReserve, true) : '—'} sub={latestAlloc ? `${latestAlloc.month} · hybrid` : ''} />
         <StatCard icon={<Vote className="h-5 w-5" />} label="Open proposals" value={num(openProposals.length)} sub={openProposals.length ? 'Voting in progress' : 'No active voting'} />
+        <StatCard icon={<WalletCards className="h-5 w-5" />} label="Project funding gap" value={planSummary ? inr(planSummary.fundingGapInr, true) : 'Not planned'} sub={planSummary ? `${inr(solarPlan?.receivedInr ?? 0, true)} received` : 'Configure the community plan'} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -102,6 +108,8 @@ export function AdminDashboard() {
             <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Quick actions</p>
             <div className="mt-3 flex flex-col gap-2">
               <Link to="/project" className="flex items-center justify-between rounded-xl bg-stone-50 px-4 py-3 text-sm font-medium text-stone-800 transition hover:bg-emerald-50 hover:text-emerald-800"><span className="inline-flex items-center gap-2"><PanelTop className="h-4 w-4 text-emerald-600" /> Solar project details</span><ArrowRight className="h-4 w-4" /></Link>
+              <Link to="/solar-plan" className="flex items-center justify-between rounded-xl bg-stone-50 px-4 py-3 text-sm font-medium text-stone-800 transition hover:bg-emerald-50 hover:text-emerald-800"><span className="inline-flex items-center gap-2"><WalletCards className="h-4 w-4 text-emerald-600" /> Demand, fair shares and funding</span><ArrowRight className="h-4 w-4" /></Link>
+              <Link to="/maintenance" className="flex items-center justify-between rounded-xl bg-stone-50 px-4 py-3 text-sm font-medium text-stone-800 transition hover:bg-emerald-50 hover:text-emerald-800"><span className="inline-flex items-center gap-2"><Wrench className="h-4 w-4 text-emerald-600" /> Maintenance schedule</span><ArrowRight className="h-4 w-4" /></Link>
               <Link to="/monitoring" className="flex items-center justify-between rounded-xl bg-stone-50 px-4 py-3 text-sm font-medium text-stone-800 transition hover:bg-emerald-50 hover:text-emerald-800"><span className="inline-flex items-center gap-2"><Zap className="h-4 w-4 text-emerald-600" /> Energy monitoring</span><ArrowRight className="h-4 w-4" /></Link>
               <Link to="/voting" className="flex items-center justify-between rounded-xl bg-stone-50 px-4 py-3 text-sm font-medium text-stone-800 transition hover:bg-emerald-50 hover:text-emerald-800"><span className="inline-flex items-center gap-2"><ClipboardList className="h-4 w-4 text-emerald-600" /> Create proposal</span><ArrowRight className="h-4 w-4" /></Link>
             </div>
