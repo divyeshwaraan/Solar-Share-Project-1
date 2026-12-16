@@ -17,8 +17,8 @@ The application is intended for demonstration and exploration. Its outputs are e
 ### Apartment community workflows
 
 - Register an apartment community or request to join one using a joining code.
-- Review resident information and pending join requests.
-- Track a solar project through planned, survey, and installed states.
+- Review resident information and pending join requests, with basic flat-capacity and duplicate-flat checks when approving requests.
+- Track a solar project through planned, survey, and installed states, and retain administrator survey notes in the project record.
 - Preview and record savings allocations using equal, consumption-based, contribution-based, or hybrid methods.
 - Review simulated energy monitoring, resident wallet records, and community proposals and votes.
 - Explore administrator and resident dashboards populated with sample community data.
