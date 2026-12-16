@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Vote as VoteIcon, Plus, ThumbsUp, ThumbsDown, Clock, CheckCircle2, XCircle, BarChart3 } from 'lucide-react';
-import { Card, PageHeader, EmptyState, DemoBadge } from '@/components/ui';
+import { Card, PageHeader, EmptyState } from '@/components/ui';
 import { useStore, useApartmentData } from '@/lib/store';
-import { inr, kwh, num, dateLabel } from '@/lib/format';
+import { num, dateLabel } from '@/lib/format';
 import { useToast } from '@/components/Toast';
 import { Label } from '@/components/auth';
 import type { Proposal } from '@/lib/types';
