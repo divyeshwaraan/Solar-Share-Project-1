@@ -28,6 +28,7 @@ export interface SolarProject {
   rooftopArea: number;
   usableArea: number;
   panelWattage: number;
+  recommendedPanelCount?: number;
   costPerKw: number;
   status: 'planned' | 'survey' | 'installed';
   installedKw: number;
