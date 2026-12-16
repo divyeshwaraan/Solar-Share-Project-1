@@ -45,6 +45,11 @@ export function ManageResidents() {
       return {
         ...s,
         users,
+        solarPlans: approve
+          ? s.solarPlans.map((plan) => plan.apartmentId === apartment.id
+            ? { ...plan, isConfigured: false, approvalsRecorded: false, approvalReference: '' }
+            : plan)
+          : s.solarPlans,
         joinRequests: s.joinRequests.map((r) => (r.id === requestId ? { ...r, status: approve ? ('approved' as const) : ('rejected' as const) } : r)),
       };
     });
