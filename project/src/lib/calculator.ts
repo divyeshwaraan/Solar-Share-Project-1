@@ -23,7 +23,7 @@ export interface CalcResult {
 // Fixed assumptions, clearly disclosed in the UI.
 export const ASSUMPTIONS = {
   panelAreaM2: 2.3,
-  dailySunHours: 4.8,
+  dailySunHours: 5,
   performanceRatio: 0.8,
   tariffPerKwh: 8,
   gridCo2PerKwh: 0.82,
