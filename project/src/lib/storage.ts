@@ -1,4 +1,5 @@
-import type { AppState, User, Apartment, Proposal, AllocationRun, WalletTransaction } from './types';
+import type { AppState, User, Apartment, Proposal, AllocationRun, WalletTransaction, SolarProject, JoinRequest } from './types';
+import { ASSUMPTIONS, calculateSolar } from './calculator';
 
 const KEY = 'solarshare-state-v1';
 const SESSION_KEY = 'solarshare-session-v1';
@@ -46,29 +47,42 @@ const DEMO_ADMIN_EMAIL = 'admin@greenresidency.in';
 const DEMO_ADMIN_PASSWORD = 'demo1234';
 export const DEMO_CREDENTIALS = { admin: DEMO_ADMIN_EMAIL, resident: 'priya@example.com', password: DEMO_ADMIN_PASSWORD };
 
+const demoAdmin = (): User => ({
+  id: 'u-admin',
+  name: 'Ramesh Kumar',
+  email: DEMO_ADMIN_EMAIL,
+  password: DEMO_ADMIN_PASSWORD,
+  role: 'admin',
+  apartmentId: 'apt-demo',
+  flatNumber: 'A-001',
+  monthlyConsumption: 450,
+  createdAt: iso(5, 8),
+});
+
+const demoPendingResident = (request: JoinRequest): User => ({
+  id: request.userId,
+  name: request.userName,
+  email: request.email,
+  password: DEMO_ADMIN_PASSWORD,
+  role: 'resident',
+  apartmentId: null,
+  flatNumber: request.flatNumber,
+  monthlyConsumption: 300,
+  createdAt: request.createdAt,
+});
+
 const monthFactor = (m: number): number => [0.85, 0.9, 1.0, 1.05, 1.1, 1.05, 0.95, 0.9, 0.95, 1.0, 0.95, 0.9][m];
 
 const buildDemoState = (): AppState => {
-  const now = new Date();
   const createdAt = iso(5, 8);
 
-  const admin: User = {
-    id: 'u-admin',
-    name: 'Ramesh Kumar',
-    email: DEMO_ADMIN_EMAIL,
-    password: DEMO_ADMIN_PASSWORD,
-    role: 'admin',
-    apartmentId: 'apt-demo',
-    flatNumber: 'A-001',
-    monthlyConsumption: 450,
-    createdAt,
-  };
+  const admin = demoAdmin();
 
-  const users: User[] = RESIDENTS.map(([name, flat, kwh], idx) => ({
+  const residents: User[] = RESIDENTS.map(([name, flat, kwh], idx) => ({
     id: `u-res-${idx + 1}`,
     name,
     email: idx === 0 ? 'priya@example.com' : `${name.split(' ')[0].toLowerCase()}@example.com`,
-    password: 'demo1234',
+    password: DEMO_ADMIN_PASSWORD,
     role: 'resident',
     apartmentId: 'apt-demo',
     flatNumber: flat,
@@ -129,22 +143,50 @@ const buildDemoState = (): AppState => {
     },
   ];
 
-  const monthlyKwh = Array.from({ length: 8 }, (_, i) => {
-    const m = (now.getMonth() - (7 - i) + 12) % 12;
-    return Math.round(39.5 * 4.8 * 0.8 * monthFactor(m) * 30);
+  const pendingRequest: JoinRequest = {
+    id: 'jr-demo-1',
+    apartmentId: 'apt-demo',
+    userId: 'u-pending-1',
+    userName: 'Kavitha Reddy',
+    email: 'kavitha@example.com',
+    flatNumber: 'B-110',
+    status: 'pending',
+    createdAt: iso(6, 0),
+  };
+  const users: User[] = [admin, ...residents, demoPendingResident(pendingRequest)];
+
+  const project: SolarProject = {
+    apartmentId: 'apt-demo',
+    rooftopArea: 500,
+    usableArea: 300,
+    panelWattage: 550,
+    costPerKw: 60000,
+    status: 'survey',
+    installedKw: 0,
+    createdAt,
+  };
+  const solarEstimate = calculateSolar(project);
+  const demoContributions = new Map(residents.map((resident, index) => [
+    resident.id,
+    15000 + (RESIDENTS[index][1].charCodeAt(0) % 3) * 5000,
+  ]));
+  const totalConsumption = residents.reduce((sum, resident) => sum + resident.monthlyConsumption, 0) || 1;
+  const totalContribution = residents.reduce((sum, resident) => sum + (demoContributions.get(resident.id) ?? 0), 0) || 1;
+  const months = monthsBack(6);
+  const monthlyKwh = months.map((month) => {
+    const monthIndex = Number(month.slice(5)) - 1;
+    return Math.round((solarEstimate?.monthlyGen ?? 0) * monthFactor(monthIndex));
   });
 
-  const allocations: AllocationRun[] = monthsBack(6).map((month, i) => {
-    const kwhThatMonth = monthlyKwh[i + 2];
-    const gross = Math.round(kwhThatMonth * 8);
+  const allocations: AllocationRun[] = months.map((month, i) => {
+    const kwhThatMonth = monthlyKwh[i];
+    const gross = Math.round(kwhThatMonth * ASSUMPTIONS.tariffPerKwh);
     const maintenance = Math.round(gross * 0.12);
     const net = gross - maintenance;
-    const shares = users.map((u) => {
-      const consumptionWeight = u.monthlyConsumption;
-      const contributionWeight = 50000;
-      const totalConsumption = users.reduce((s, x) => s + x.monthlyConsumption, 0);
-      const totalContribution = contributionWeight * users.length;
-      const weight = 0.5 / users.length + 0.25 * (consumptionWeight / totalConsumption) + 0.25 * (contributionWeight / totalContribution);
+    const shares = residents.map((u) => {
+      const consumptionWeight = u.monthlyConsumption / totalConsumption;
+      const contributionWeight = (demoContributions.get(u.id) ?? 0) / totalContribution;
+      const weight = 0.5 / residents.length + 0.25 * consumptionWeight + 0.25 * contributionWeight;
       return { userId: u.id, userName: u.name, flatNumber: u.flatNumber, weight, amount: Math.round(net * weight) };
     });
     return {
@@ -159,12 +201,12 @@ const buildDemoState = (): AppState => {
     };
   });
 
-  const transactions = users.flatMap((u, ui) => {
-    const contrib = -(15000 + (RESIDENTS[ui][1].charCodeAt(0) % 3) * 5000);
+  const transactions = residents.flatMap((u, ui) => {
+    const contrib = -(demoContributions.get(u.id) ?? 0);
     const t: WalletTransaction[] = [
       { id: `t-${u.id}-c`, userId: u.id, date: iso(15, 7), type: 'contribution', description: 'Initial contribution to solar project fund', amount: contrib },
     ];
-    allocations.slice(3).forEach((a, i) => {
+    allocations.forEach((a, i) => {
       const share = a.shares.find((s) => s.userId === u.id);
       if (share) {
         t.push({ id: `t-${u.id}-b${i}`, userId: u.id, date: a.createdAt, type: 'benefit' as const, description: `Solar savings credited (${a.month}, hybrid method)`, amount: share.amount });
@@ -179,40 +221,50 @@ const buildDemoState = (): AppState => {
   return {
     users,
     apartments,
-    projects: [
-      {
-        apartmentId: 'apt-demo',
-        rooftopArea: 500,
-        usableArea: 300,
-        panelWattage: 550,
-        costPerKw: 60000,
-        status: 'survey',
-        installedKw: 0,
-        createdAt,
-      },
-    ],
+    projects: [project],
     allocations,
     transactions,
     proposals,
-    joinRequests: [
-      {
-        id: 'jr-demo-1',
-        apartmentId: 'apt-demo',
-        userId: 'u-pending-1',
-        userName: 'Kavitha Reddy',
-        email: 'kavitha@example.com',
-        flatNumber: 'B-110',
-        status: 'pending',
-        createdAt: iso(6, 0),
-      },
-    ],
+    joinRequests: [pendingRequest],
   };
+};
+
+const migrateDemoAccounts = (state: AppState): AppState => {
+  const demoApartment = state.apartments.find((apartment) => apartment.id === 'apt-demo' && apartment.adminId === 'u-admin');
+  if (!demoApartment) return state;
+
+  let changed = false;
+  let users = state.users;
+  const adminIndex = users.findIndex((user) => user.id === demoApartment.adminId);
+  if (adminIndex < 0) {
+    users = [...users, demoAdmin()];
+    changed = true;
+  } else if (users[adminIndex].role !== 'admin' || users[adminIndex].apartmentId !== demoApartment.id) {
+    users = users.map((user) => user.id === demoApartment.adminId
+      ? { ...user, role: 'admin', apartmentId: demoApartment.id }
+      : user);
+    changed = true;
+  }
+
+  for (const request of state.joinRequests) {
+    if (request.apartmentId === demoApartment.id && request.status === 'pending' && !users.some((user) => user.id === request.userId)) {
+      users = [...users, demoPendingResident(request)];
+      changed = true;
+    }
+  }
+
+  return changed ? { ...state, users } : state;
 };
 
 export const loadState = (): AppState => {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as AppState;
+    if (raw) {
+      const savedState = JSON.parse(raw) as AppState;
+      const migratedState = migrateDemoAccounts(savedState);
+      if (migratedState !== savedState) saveState(migratedState);
+      return migratedState;
+    }
   } catch {
     localStorage.removeItem(KEY);
   }
