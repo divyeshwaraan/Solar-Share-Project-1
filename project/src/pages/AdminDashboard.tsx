@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Card, PageHeader } from '@/components/ui';
 import { useStore, useApartmentData } from '@/lib/store';
 import { calculateSolar } from '@/lib/calculator';
-import { inr, kwh, num, dateLabel } from '@/lib/format';
+import { inr, num, dateLabel } from '@/lib/format';
 import { IndianRupee, Users, Zap, Vote, ArrowRight, UserCheck, ClipboardList, PanelTop } from 'lucide-react';
 import { StatCard } from '@/components/ui';
 import { JoiningCodeCard, ApartmentSummary } from '@/pages/Apartment';
@@ -34,7 +34,7 @@ export function AdminDashboard() {
       <PageHeader
         title={`Admin dashboard`}
         subtitle={`Welcome back, ${user.name.split(' ')[0]}. Here's an overview of ${apartment.name}.`}
-        action={<Link to="/allocation" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">Run allocation <ArrowRight className="h-4 w-4" /></Link>}
+        action={<div className="flex flex-wrap gap-2"><Link to="/planner" className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-700 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50">Plan rooftop</Link><Link to="/allocation" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">Run allocation <ArrowRight className="h-4 w-4" /></Link></div>}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
