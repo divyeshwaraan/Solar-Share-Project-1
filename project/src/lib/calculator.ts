@@ -3,6 +3,7 @@ export interface CalcInputs {
   usableArea: number;
   panelWattage: number;
   costPerKw: number;
+  panelCount?: number;
 }
 
 export interface CalcResult {
@@ -30,8 +31,12 @@ export const ASSUMPTIONS = {
 
 export const calculateSolar = (i: CalcInputs): CalcResult | null => {
   if (i.rooftopArea <= 0 || i.usableArea <= 0 || i.panelWattage <= 0 || i.costPerKw <= 0) return null;
-  const panelsByArea = Math.floor(i.usableArea / ASSUMPTIONS.panelAreaM2);
-  const panelCount = Math.max(0, Math.min(panelsByArea, Math.floor((i.usableArea * 1000) / i.panelWattage)));
+  const panelsByArea = i.panelCount === undefined
+    ? Math.floor(i.usableArea / ASSUMPTIONS.panelAreaM2)
+    : Math.max(0, Math.floor(i.panelCount));
+  const panelCount = i.panelCount === undefined
+    ? Math.max(0, Math.min(panelsByArea, Math.floor((i.usableArea * 1000) / i.panelWattage)))
+    : panelsByArea;
   if (panelCount === 0) return null;
   const capacityKw = (panelCount * i.panelWattage) / 1000;
   const dailyGen = capacityKw * ASSUMPTIONS.dailySunHours * ASSUMPTIONS.performanceRatio;
