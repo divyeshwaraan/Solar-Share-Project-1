@@ -10,16 +10,16 @@ export function ResidentDashboard() {
   const { state, user } = useStore();
   const { apartment, project } = useApartmentData();
 
+  const latestAlloc = useMemo(
+    () => state.allocations.filter((a) => a.apartmentId === apartment?.id).sort((a, b) => b.month.localeCompare(a.month))[0],
+    [state.allocations, apartment],
+  );
+
   if (!user || !apartment) return null;
 
   const myTxns = state.transactions.filter((t) => t.userId === user.id).sort((a, b) => b.date.localeCompare(a.date));
   const balance = myTxns.reduce((s, t) => s + t.amount, 0);
   const benefits = myTxns.filter((t) => t.type === 'benefit').reduce((s, t) => s + t.amount, 0);
-
-  const latestAlloc = useMemo(
-    () => state.allocations.filter((a) => a.apartmentId === apartment.id).sort((a, b) => b.month.localeCompare(a.month))[0],
-    [state.allocations, apartment],
-  );
   const myLatestShare = latestAlloc?.shares.find((s) => s.userId === user.id);
 
   const calc = project ? calculateSolar(project) : null;
@@ -31,7 +31,7 @@ export function ResidentDashboard() {
       <PageHeader
         title={`Hello, ${user.name.split(' ')[0]}`}
         subtitle={`Your solar dashboard for ${apartment.name} · Flat ${user.flatNumber}`}
-        action={<DemoBadge>Demo community data</DemoBadge>}
+        action={<div className="flex flex-wrap items-center gap-3"><DemoBadge>Demo community data</DemoBadge><Link to="/planner" className="rounded-lg border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">View rooftop plan</Link></div>}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
