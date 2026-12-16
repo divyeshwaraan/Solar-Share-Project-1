@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Wallet, Zap, Vote, IndianRupee, TrendingUp, Home, Clock, ArrowRight } from 'lucide-react';
+import { Wallet, Zap, Vote, IndianRupee, TrendingUp, Home, Clock, ArrowRight, Scale } from 'lucide-react';
 import { Card, PageHeader, StatCard, DemoBadge } from '@/components/ui';
 import { useStore, useApartmentData } from '@/lib/store';
 import { calculateSolar } from '@/lib/calculator';
 import { inr, kwh, num, monthLabel, dateLabel } from '@/lib/format';
+import { calculateSolarPlan } from '@/lib/solarPlanning';
 
 export function ResidentDashboard() {
   const { state, user } = useStore();
@@ -23,6 +24,11 @@ export function ResidentDashboard() {
   const myLatestShare = latestAlloc?.shares.find((s) => s.userId === user.id);
 
   const calc = project ? calculateSolar(project) : null;
+  const plan = state.solarPlans.find((item) => item.apartmentId === apartment.id);
+  const planSummary = plan && project
+    ? calculateSolarPlan(plan, project, state.users.filter((member) => member.apartmentId === apartment.id && member.role === 'resident'))
+    : null;
+  const mySolarPlan = planSummary?.residents.find((row) => row.user.id === user.id);
   const openProposals = state.proposals.filter((p) => p.apartmentId === apartment.id && p.status === 'open');
   const myOpenVotes = openProposals.filter((p) => p.votes[user.id] === undefined);
 
@@ -40,6 +46,18 @@ export function ResidentDashboard() {
         <StatCard icon={<Zap className="h-5 w-5" />} label="Community capacity" value={calc ? `${num(calc.capacityKw, 1)} kW` : '—'} sub={calc ? `${num(calc.panelCount)} panels planned` : 'Not set'} />
         <StatCard icon={<Vote className="h-5 w-5" />} label="Open votes" value={num(openProposals.length)} sub={myOpenVotes.length ? `${myOpenVotes.length} awaiting your vote` : 'All caught up'} />
       </div>
+
+      <Card className="mt-5 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><Scale className="h-5 w-5 text-emerald-700" /><h2 className="font-semibold text-stone-900">Your proposed solar plan</h2></div><p className="mt-1 text-sm text-stone-500">Flat allocation is based on eligible consumption. Capital contributions follow the saved agreement.</p></div><Link to="/solar-plan" className="text-sm font-semibold text-emerald-700 hover:text-emerald-800">Full plan <ArrowRight className="inline h-3.5 w-3.5" /></Link></div>
+        {mySolarPlan ? <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <PlanMetric label="Your monthly consumption" value={kwh(user.monthlyConsumption)} />
+          <PlanMetric label="Proposed solar allocation" value={mySolarPlan.eligible ? kwh(mySolarPlan.proposedKwh) : 'Not participating'} />
+          <PlanMetric label="One-time total contribution" value={inr(mySolarPlan.totalContributionInr, true)} />
+          <PlanMetric label="Estimated monthly savings" value={inr(mySolarPlan.estimatedSavingsInr, true)} />
+        </div> : <p className="mt-3 text-sm text-stone-500">Your association has not configured a solar allocation plan.</p>}
+        <p className="mt-3 text-xs text-amber-800">These are proposals and estimates. Individual-flat allocation requires external regulatory and metering approvals; SolarShare does not change utility bills.</p>
+        {plan && !plan.isConfigured && <p className="mt-1 text-xs text-amber-800">The plan needs administrator review after recent community membership changes.</p>}
+      </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -132,6 +150,8 @@ export function ResidentDashboard() {
             )}
           </Card>
 
+          <Card className="p-5"><h3 className="font-semibold text-stone-900">Maintenance</h3><p className="mt-1 text-sm text-stone-500">Review service schedules and submit repair requests.</p><Link to="/maintenance" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700">Open maintenance <ArrowRight className="h-4 w-4" /></Link></Card>
+
           <Card className="p-5">
             <div className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-emerald-600" />
@@ -139,7 +159,7 @@ export function ResidentDashboard() {
             </div>
             {calc ? (
               <>
-                <p className="mt-2 text-2xl font-extrabold text-stone-900">{kwh(calc.monthlyGen * 1.02)}</p>
+                <p className="mt-2 text-2xl font-extrabold text-stone-900">{kwh(calc.monthlyGen)}</p>
                 <p className="text-xs text-stone-500">Simulated estimate · <Link to="/monitoring" className="font-semibold text-emerald-700">full monitoring</Link></p>
               </>
             ) : (
@@ -171,4 +191,8 @@ export function ResidentDashboard() {
       </div>
     </div>
   );
+}
+
+function PlanMetric({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-lg bg-stone-50 p-3"><p className="text-xs text-stone-500">{label}</p><p className="mt-1 text-sm font-bold text-stone-900">{value}</p></div>;
 }
