@@ -1,5 +1,6 @@
-import type { AppState, User, Apartment, Proposal, AllocationRun, WalletTransaction, SolarProject, JoinRequest } from './types';
+import type { AppState, User, Apartment, Proposal, AllocationRun, WalletTransaction, SolarProject, JoinRequest, MaintenanceItem } from './types';
 import { ASSUMPTIONS, calculateSolar } from './calculator';
+import { createDefaultSolarPlan } from './solarPlanning';
 
 const KEY = 'solarshare-state-v1';
 const SESSION_KEY = 'solarshare-session-v1';
@@ -158,12 +159,27 @@ const buildDemoState = (): AppState => {
   const project: SolarProject = {
     apartmentId: 'apt-demo',
     rooftopArea: 500,
-    usableArea: 300,
-    panelWattage: 550,
-    costPerKw: 60000,
+    usableArea: 160,
+    panelWattage: 600,
+    recommendedPanelCount: 50,
+    costPerKw: 50000,
     status: 'survey',
     installedKw: 0,
     createdAt,
+  };
+  const baseSolarPlan = createDefaultSolarPlan(apartments[0], project, residents);
+  const solarPlan = {
+    ...baseSolarPlan,
+    commonAreaDemandKwh: 1200,
+    commonAreaSolarKwh: 1200,
+    commonAreaCostInr: 900000,
+    individualSolarCostInr: 600000,
+    associationReserveInr: 500000,
+    approvedCapitalContributionsInr: 700000,
+    associationFinancingInr: 300000,
+    pledgedInr: 250000,
+    receivedInr: 450000,
+    isConfigured: true,
   };
   const solarEstimate = calculateSolar(project);
   const demoContributions = new Map(residents.map((resident, index) => [
@@ -218,10 +234,35 @@ const buildDemoState = (): AppState => {
     return t;
   });
 
+  const maintenanceItems: MaintenanceItem[] = [
+    {
+      id: 'mt-demo-1', apartmentId: 'apt-demo', title: 'Quarterly panel cleaning',
+      details: 'Clean the proposed array area and inspect visible cable routes.', category: 'cleaning', status: 'scheduled',
+      dueDate: new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10), createdBy: admin.id, createdAt: iso(5, 0),
+    },
+    {
+      id: 'mt-demo-2', apartmentId: 'apt-demo', title: 'Inverter and isolator inspection',
+      details: 'Review inspection checklist during the next professional site visit.', category: 'inspection', status: 'scheduled',
+      dueDate: new Date(Date.now() + 45 * 86400000).toISOString().slice(0, 10), createdBy: admin.id, createdAt: iso(5, 0),
+    },
+    {
+      id: 'mt-demo-3', apartmentId: 'apt-demo', title: 'Water pump room cable check',
+      details: 'Resident reported a loose conduit near the shared pump room.', category: 'repair', status: 'requested',
+      dueDate: '', createdBy: 'u-res-2', createdAt: iso(14, 0),
+    },
+    {
+      id: 'mt-demo-4', apartmentId: 'apt-demo', title: 'Monthly generation meter review',
+      details: 'Record the monthly meter reading for the community report.', category: 'inspection', status: 'completed',
+      dueDate: iso(12, 1).slice(0, 10), createdBy: admin.id, createdAt: iso(12, 1), completedAt: iso(12, 1), costInr: 0,
+    },
+  ];
+
   return {
     users,
     apartments,
     projects: [project],
+    solarPlans: [solarPlan],
+    maintenanceItems,
     allocations,
     transactions,
     proposals,
@@ -234,6 +275,11 @@ const migrateDemoAccounts = (state: AppState): AppState => {
   if (!demoApartment) return state;
 
   let changed = false;
+  let projects = state.projects;
+  let allocations = state.allocations;
+  let transactions = state.transactions;
+  let solarPlans = state.solarPlans;
+  let maintenanceItems = state.maintenanceItems;
   let users = state.users;
   const adminIndex = users.findIndex((user) => user.id === demoApartment.adminId);
   if (adminIndex < 0) {
@@ -253,14 +299,64 @@ const migrateDemoAccounts = (state: AppState): AppState => {
     }
   }
 
-  return changed ? { ...state, users } : state;
+  const previousSeedProject = projects.find((project) => project.apartmentId === demoApartment.id);
+  const matchesPreviousSeed = previousSeedProject
+    && previousSeedProject.rooftopArea === 500
+    && previousSeedProject.usableArea === 300
+    && previousSeedProject.panelWattage === 550
+    && previousSeedProject.costPerKw === 60000
+    && previousSeedProject.recommendedPanelCount === undefined;
+  const matchesOutdatedDemoEstimate = previousSeedProject
+    && previousSeedProject.rooftopArea === 500
+    && previousSeedProject.usableArea === 160
+    && previousSeedProject.panelWattage === 600
+    && previousSeedProject.costPerKw === 50000
+    && previousSeedProject.recommendedPanelCount === 69;
+  const isPreviousSeedProject = (matchesPreviousSeed || matchesOutdatedDemoEstimate)
+    && previousSeedProject?.status === 'survey'
+    && previousSeedProject.installedKw === 0;
+
+  if (isPreviousSeedProject) {
+    const refreshedDemo = buildDemoState();
+    const refreshedProject = refreshedDemo.projects[0];
+    projects = projects.map((project) => project.apartmentId === demoApartment.id ? refreshedProject : project);
+
+    const refreshedAllocations = new Map(refreshedDemo.allocations.map((allocation) => [allocation.id, allocation]));
+    allocations = allocations.map((allocation) => refreshedAllocations.get(allocation.id) ?? allocation);
+    for (const allocation of refreshedDemo.allocations) {
+      if (!allocations.some((current) => current.id === allocation.id)) allocations = [...allocations, allocation];
+    }
+
+    const isSeedBenefit = (transaction: WalletTransaction) => /^t-u-res-\d+-b\d+$/.test(transaction.id);
+    transactions = [
+      ...transactions.filter((transaction) => !isSeedBenefit(transaction)),
+      ...refreshedDemo.transactions.filter(isSeedBenefit),
+    ];
+    changed = true;
+  }
+
+  if (!solarPlans.some((plan) => plan.apartmentId === demoApartment.id) && isPreviousSeedProject) {
+    solarPlans = [...solarPlans, buildDemoState().solarPlans[0]];
+    changed = true;
+  }
+  if (maintenanceItems.length === 0 && isPreviousSeedProject) {
+    maintenanceItems = buildDemoState().maintenanceItems;
+    changed = true;
+  }
+
+  return changed ? { ...state, users, projects, allocations, transactions, solarPlans, maintenanceItems } : state;
 };
 
 export const loadState = (): AppState => {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      const savedState = JSON.parse(raw) as AppState;
+      const parsedState = JSON.parse(raw) as AppState;
+      const savedState: AppState = {
+        ...parsedState,
+        solarPlans: Array.isArray(parsedState.solarPlans) ? parsedState.solarPlans : [],
+        maintenanceItems: Array.isArray(parsedState.maintenanceItems) ? parsedState.maintenanceItems : [],
+      };
       const migratedState = migrateDemoAccounts(savedState);
       if (migratedState !== savedState) saveState(migratedState);
       return migratedState;
