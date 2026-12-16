@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { Zap, Activity, CalendarDays, Gauge, TrendingUp } from 'lucide-react';
 import { Card, PageHeader, StatCard, DemoBadge } from '@/components/ui';
 import { useApartmentData } from '@/lib/store';
@@ -45,8 +44,8 @@ export default function Monitoring() {
   const calc = calculateSolar(project);
   const capacityKw = project.installedKw > 0 ? project.installedKw : (calc?.capacityKw ?? 0);
 
-  const monthly = useMemo(() => buildMonthly(capacityKw, 12), [capacityKw]);
-  const daily = useMemo(() => buildDaily(capacityKw), [capacityKw]);
+  const monthly = buildMonthly(capacityKw, 12);
+  const daily = buildDaily(capacityKw);
 
   const totalGen = monthly.reduce((s, m) => s + m.gen, 0);
   const thisMonth = monthly[monthly.length - 1];
