@@ -33,6 +33,7 @@ export interface SolarProject {
   status: 'planned' | 'survey' | 'installed';
   installedKw: number;
   createdAt: string;
+  surveyNote?: string;
 }
 
 export type AllocationMethod = 'equal' | 'consumption' | 'contribution' | 'hybrid';
