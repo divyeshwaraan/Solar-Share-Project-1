@@ -18,6 +18,8 @@ import Monitoring from '@/pages/Monitoring';
 import Voting from '@/pages/Voting';
 import Settings from '@/pages/Settings';
 import RooftopPlanner from '@/pages/RooftopPlanner';
+import CommunityPlan from '@/pages/CommunityPlan';
+import Maintenance from '@/pages/Maintenance';
 
 function HomeRoute() {
   const { user } = useStore();
@@ -39,6 +41,8 @@ export default function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/calculator" element={<Calculator />} />
               <Route path="/planner" element={<RooftopPlanner />} />
+              <Route path="/solar-plan" element={<Protected><CommunityPlan /></Protected>} />
+              <Route path="/maintenance" element={<Protected><Maintenance /></Protected>} />
               <Route path="/apartment/new" element={<Protected roles={['admin']} requireApartment={false}><RegisterApartment /></Protected>} />
               <Route path="/join" element={<Protected roles={['resident']} requireApartment={false}><JoinApartment /></Protected>} />
               <Route path="/admin" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
