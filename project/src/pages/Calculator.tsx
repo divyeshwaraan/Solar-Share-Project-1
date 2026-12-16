@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Home, Zap, IndianRupee, Sun, CalendarDays, Leaf, PanelTop, PiggyBank, TrendingUp } from 'lucide-react';
+import { Zap, IndianRupee, Sun, CalendarDays, Leaf, PanelTop, PiggyBank, TrendingUp } from 'lucide-react';
 import { Card, StatCard, PageHeader, DemoBadge } from '@/components/ui';
 import { ASSUMPTIONS, calculateSolar, type CalcInputs } from '@/lib/calculator';
 import { inr, kwh, num } from '@/lib/format';
@@ -13,6 +13,7 @@ const PRESETS: Array<{ label: string; inputs: CalcInputs }> = [
   { label: 'Small block (150 m² usable)', inputs: { rooftopArea: 250, usableArea: 150, panelWattage: 540, costPerKw: 55000 } },
   { label: 'Large community (600 m² usable)', inputs: { rooftopArea: 900, usableArea: 600, panelWattage: 600, costPerKw: 62000 } },
 ];
+type CalcField = Exclude<keyof CalcInputs, 'panelCount'>;
 
 export default function Calculator() {
   const { project, apartment } = useApartmentData();
@@ -21,20 +22,20 @@ export default function Calculator() {
 
   const [inputs, setInputs] = useState<CalcInputs>(
     project
-      ? { rooftopArea: project.rooftopArea, usableArea: project.usableArea, panelWattage: project.panelWattage, costPerKw: project.costPerKw }
+      ? { rooftopArea: project.rooftopArea, usableArea: project.usableArea, panelWattage: project.panelWattage, costPerKw: project.costPerKw, panelCount: project.recommendedPanelCount }
       : PRESETS[0].inputs,
   );
   const [touched, setTouched] = useState(false);
 
   const result = useMemo(() => calculateSolar(inputs), [inputs]);
 
-  const set = (key: keyof CalcInputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const set = (key: CalcField) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = Number(e.target.value);
-    setInputs((prev) => ({ ...prev, [key]: Number.isFinite(v) ? v : 0 }));
+    setInputs((prev) => ({ ...prev, [key]: Number.isFinite(v) ? v : 0, panelCount: undefined }));
     setTouched(true);
   };
 
-  const field = (label: string, id: keyof CalcInputs, unit: string, hint?: string) => (
+  const field = (label: string, id: CalcField, unit: string, hint?: string) => (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-stone-700">
         {label} <span className="font-normal text-stone-400">({unit})</span>
@@ -58,7 +59,7 @@ export default function Calculator() {
     updateState((s) => ({
       ...s,
       projects: s.projects.some((p) => p.apartmentId === apartment.id)
-        ? s.projects.map((p) => (p.apartmentId === apartment.id ? { ...p, ...inputs } : p))
+        ? s.projects.map((p) => (p.apartmentId === apartment.id ? { ...p, ...inputs, recommendedPanelCount: inputs.panelCount } : p))
         : [
             ...s.projects,
             { apartmentId: apartment.id, ...inputs, status: 'planned' as const, installedKw: 0, createdAt: new Date().toISOString() },
