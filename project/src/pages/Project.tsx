@@ -17,7 +17,7 @@ export default function Project() {
   const { user, updateState } = useStore();
   const { apartment, project } = useApartmentData();
   const toast = useToast();
-  const [surveyNote, setSurveyNote] = useState('');
+  const [surveyNote, setSurveyNote] = useState(project?.surveyNote ?? '');
 
   if (!apartment || !project) return null;
 
@@ -28,7 +28,7 @@ export default function Project() {
     updateState((s) => ({
       ...s,
       projects: s.projects.map((p) =>
-        p.apartmentId === apartment.id ? { ...p, status, installedKw: status === 'installed' && p ? (calc?.capacityKw ?? p.installedKw) : p.installedKw } : p,
+        p.apartmentId === apartment.id ? { ...p, status, installedKw: status === 'installed' ? (calc?.capacityKw ?? p.installedKw) : p.installedKw } : p,
       ),
     }));
     toast(`Project status updated to "${STATUS_STEPS.find((x) => x.key === status)?.label}".`);
@@ -120,9 +120,11 @@ export default function Project() {
                 <button
                   onClick={() => {
                     if (!surveyNote.trim()) { toast('Please enter a note first.', 'error'); return; }
-                    updateState((s) => ({ ...s, transactions: [...s.transactions] }));
-                    toast('Survey note recorded locally.');
-                    setSurveyNote('');
+                    updateState((s) => ({
+                      ...s,
+                      projects: s.projects.map((p) => p.apartmentId === apartment.id ? { ...p, surveyNote: surveyNote.trim() } : p),
+                    }));
+                    toast('Survey note saved to the project record.');
                   }}
                   className="mt-3 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
                 >
@@ -131,7 +133,8 @@ export default function Project() {
               </>
             ) : (
               <p className="mt-4 rounded-xl bg-stone-50 px-4 py-3 text-sm text-stone-600">
-                Survey notes are recorded by the apartment admin. Status: <strong>{STATUS_STEPS[stepIndex].label}</strong>.
+                {project.surveyNote ? <><strong className="text-stone-800">Admin survey note:</strong> {project.surveyNote}<br /></> : 'No survey note has been saved yet. '}
+                Status: <strong>{STATUS_STEPS[stepIndex]?.label ?? 'Not set'}</strong>.
               </p>
             )}
           </Card>
