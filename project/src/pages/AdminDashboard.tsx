@@ -19,6 +19,7 @@ export function AdminDashboard() {
   );
 
   const openProposals = state.proposals.filter((p) => p.apartmentId === apartment?.id && p.status === 'open');
+  const residentCount = members.filter((member) => member.role === 'resident').length;
 
   const calc = project ? calculateSolar(project) : null;
 
@@ -38,7 +39,7 @@ export function AdminDashboard() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={<Users className="h-5 w-5" />} label="Registered residents" value={num(members.length - 1)} sub={`${pendingRequests.length} pending request(s)`} />
+        <StatCard icon={<Users className="h-5 w-5" />} label="Registered residents" value={num(residentCount)} sub={`${pendingRequests.length} pending request(s)`} />
         <StatCard icon={<Zap className="h-5 w-5" />} label="Planned capacity" value={calc ? `${num(calc.capacityKw, 1)} kW` : 'Not set'} sub={calc ? `${num(calc.panelCount)} panels` : 'Use the calculator'} />
         <StatCard icon={<IndianRupee className="h-5 w-5" />} label="Last month net savings" value={latestAlloc ? inr(latestAlloc.totalSavings - latestAlloc.maintenanceReserve, true) : '—'} sub={latestAlloc ? `${latestAlloc.month} · hybrid` : ''} />
         <StatCard icon={<Vote className="h-5 w-5" />} label="Open proposals" value={num(openProposals.length)} sub={openProposals.length ? 'Voting in progress' : 'No active voting'} />
