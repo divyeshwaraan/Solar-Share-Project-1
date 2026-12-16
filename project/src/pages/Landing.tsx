@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import { Home, Users, IndianRupee, BarChart3, Vote, Wallet, ArrowRight, Sun, CheckCircle2, Building2, TrendingUp } from 'lucide-react';
+import { Home, Users, BarChart3, Vote, Wallet, ArrowRight, Sun, CheckCircle2, Building2, TrendingUp } from 'lucide-react';
 import { Card } from '@/components/ui';
 
 const features = [
   {
     icon: Home,
-    title: 'Rooftop Solar Calculator',
-    body: 'Estimate panel count, capacity, generation and installation cost from your rooftop area in seconds.',
+    title: 'Smart Rooftop Planner',
+    body: 'Configure roof dimensions and obstacles, preview panel placement, and review a preliminary solar estimate.',
   },
   {
     icon: Building2,
@@ -75,6 +75,12 @@ export default function Landing() {
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-stone-800 ring-1 ring-inset ring-stone-300 transition hover:bg-stone-50"
                 >
                   Try the calculator
+                </Link>
+                <Link
+                  to="/planner"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200 transition hover:bg-emerald-50"
+                >
+                  Open rooftop planner <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
               <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600">
