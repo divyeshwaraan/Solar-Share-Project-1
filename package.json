@@ -1,0 +1,14 @@
+{
+  "name": "solarshare-workspace",
+  "private": true,
+  "workspaces": [
+    "project"
+  ],
+  "scripts": {
+    "dev": "npm --workspace project run dev",
+    "build": "npm --workspace project run build",
+    "preview": "npm --workspace project run preview",
+    "typecheck": "npm --workspace project run typecheck",
+    "lint": "npm --workspace project run lint"
+  }
+}
