@@ -2,7 +2,7 @@ import { Zap, Activity, CalendarDays, Gauge, TrendingUp } from 'lucide-react';
 import { Card, PageHeader, StatCard, DemoBadge } from '@/components/ui';
 import { useApartmentData } from '@/lib/store';
 import { kwh, num, monthLabel } from '@/lib/format';
-import { calculateSolar } from '@/lib/calculator';
+import { ASSUMPTIONS, calculateSolar } from '@/lib/calculator';
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
@@ -14,12 +14,12 @@ const buildMonthly = (capacityKw: number, months: number) => {
   return Array.from({ length: months }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() - (months - 1 - i), 1);
     const m = d.getMonth();
-    const gen = Math.round(capacityKw * 4.8 * 0.8 * MONTH_FACTOR[m] * 30 * 10) / 10;
+    const gen = Math.round(capacityKw * ASSUMPTIONS.dailySunHours * ASSUMPTIONS.performanceRatio * MONTH_FACTOR[m] * 30 * 10) / 10;
     return {
       month: `${d.getFullYear()}-${String(m + 1).padStart(2, '0')}`,
       label: monthLabel(`${d.getFullYear()}-${String(m + 1).padStart(2, '0')}`),
       gen,
-      expected: Math.round(capacityKw * 4.8 * 0.8 * 30 * 10) / 10,
+      expected: Math.round(capacityKw * ASSUMPTIONS.dailySunHours * ASSUMPTIONS.performanceRatio * 30 * 10) / 10,
     };
   });
 };
@@ -31,7 +31,7 @@ const buildDaily = (capacityKw: number) => {
     const jitter = 0.78 + ((d.getDate() * 7) % 30) / 100;
     return {
       label: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
-      gen: Math.round(capacityKw * 4.8 * 0.8 * jitter * 10) / 10,
+      gen: Math.round(capacityKw * ASSUMPTIONS.dailySunHours * ASSUMPTIONS.performanceRatio * jitter * 10) / 10,
     };
   });
 };
