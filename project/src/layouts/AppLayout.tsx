@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
-import { Sun, Menu, X, LayoutDashboard, Calculator, Building2, PieChart, Wallet, Activity, Vote, Settings, LogOut, Sprout, Zap, PanelsTopLeft } from 'lucide-react';
+import { Sun, Menu, X, LayoutDashboard, Calculator, Building2, PieChart, Wallet, Activity, Vote, Settings, LogOut, Sprout, Zap, PanelsTopLeft, Scale, Wrench } from 'lucide-react';
 import { useStore, useApartmentData } from '@/lib/store';
 import type { Role } from '@/lib/types';
 
@@ -18,6 +18,8 @@ export const navItems = (role: Role | undefined, hasApartment: boolean) => {
       { to: '/admin', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/calculator', label: 'Calculator', icon: Calculator },
       { to: '/planner', label: 'Rooftop Planner', icon: PanelsTopLeft },
+      { to: '/solar-plan', label: 'Solar Plan', icon: Scale },
+      { to: '/maintenance', label: 'Maintenance', icon: Wrench },
       { to: '/project', label: 'Solar Project', icon: Zap },
       { to: '/allocation', label: 'Allocation', icon: PieChart },
       { to: '/monitoring', label: 'Monitoring', icon: Activity },
@@ -30,6 +32,8 @@ export const navItems = (role: Role | undefined, hasApartment: boolean) => {
     { to: '/resident', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/calculator', label: 'Calculator', icon: Calculator },
     { to: '/planner', label: 'Rooftop Planner', icon: PanelsTopLeft },
+    { to: '/solar-plan', label: 'Solar Plan', icon: Scale },
+    { to: '/maintenance', label: 'Maintenance', icon: Wrench },
     { to: '/project', label: 'Solar Project', icon: Zap },
     { to: '/wallet', label: 'Wallet', icon: Wallet },
     { to: '/monitoring', label: 'Monitoring', icon: Activity },
