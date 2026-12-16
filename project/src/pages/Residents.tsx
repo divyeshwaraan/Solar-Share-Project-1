@@ -15,9 +15,28 @@ export function ManageResidents() {
   if (!apartment) return null;
 
   const decide = (requestId: string, approve: boolean) => {
+    const request = pendingRequests.find((item) => item.id === requestId);
+    if (!request) {
+      toast('This request has already been processed.', 'error');
+      return;
+    }
+    const joiningUser = state.users.find((item) => item.id === request.userId);
+    if (approve && !joiningUser) {
+      toast('The account for this request could not be found.', 'error');
+      return;
+    }
+    const residents = members.filter((member) => member.role === 'resident');
+    if (approve && residents.length >= apartment.flats) {
+      toast('This community has reached its registered flat limit.', 'error');
+      return;
+    }
+    if (approve && residents.some((member) => member.id !== request.userId && member.flatNumber.toLowerCase() === request.flatNumber.trim().toLowerCase())) {
+      toast('That flat number is already registered in this community.', 'error');
+      return;
+    }
     updateState((s) => {
       const req = s.joinRequests.find((r) => r.id === requestId);
-      if (!req) return s;
+      if (!req || req.status !== 'pending') return s;
       const users = approve
         ? s.users.map((u) =>
             u.id === req.userId ? { ...u, apartmentId: apartment.id, role: 'resident' as const, flatNumber: req.flatNumber || u.flatNumber } : u,
@@ -32,7 +51,8 @@ export function ManageResidents() {
     toast(approve ? 'Resident approved and added to the community.' : 'Request rejected.');
   };
 
-  const filtered = members.filter(
+  const residents = members.filter((member) => member.role === 'resident');
+  const filtered = residents.filter(
     (m) => m.name.toLowerCase().includes(query.toLowerCase()) || m.flatNumber.toLowerCase().includes(query.toLowerCase()),
   );
 
@@ -42,10 +62,10 @@ export function ManageResidents() {
 
   return (
     <div>
-      <PageHeader title="Manage residents" subtitle={`${members.length - 1} resident(s) in ${apartment.name}, plus any pending requests.`} />
+      <PageHeader title="Manage residents" subtitle={`${residents.length} resident(s) in ${apartment.name}, plus any pending requests.`} />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard icon={<UserCheck className="h-5 w-5" />} label="Active members" value={num(members.length - 1)} sub="Excluding admin" />
+        <StatCard icon={<UserCheck className="h-5 w-5" />} label="Active members" value={num(residents.length)} sub="Excluding admin" />
         <StatCard icon={<Wallet className="h-5 w-5" />} label="Total benefits credited" value={inr(totalBenefits, true)} sub="All months combined" />
         <StatCard icon={<TrendingUp className="h-5 w-5" />} label="Pending requests" value={num(pendingRequests.length)} sub="Awaiting your decision" />
       </div>
@@ -87,8 +107,8 @@ export function ManageResidents() {
             />
           </div>
         </div>
-        {filtered.length <= 1 ? (
-          <EmptyState icon={<UserCheck className="h-8 w-8" />} title="No residents yet" body="Share your apartment's joining code so residents can request to join." />
+        {filtered.length === 0 ? (
+          <EmptyState icon={<UserCheck className="h-8 w-8" />} title={residents.length === 0 ? 'No residents yet' : 'No matching residents'} body={residents.length === 0 ? 'Share your apartment joining code so residents can request to join.' : 'Try a different name or flat number.'} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -98,11 +118,12 @@ export function ManageResidents() {
                   <th className="pb-2 pr-4 font-medium">Flat</th>
                   <th className="pb-2 pr-4 font-medium">Monthly usage</th>
                   <th className="pb-2 pr-4 font-medium">Benefits credited</th>
+                  <th className="pb-2 pr-4 font-medium">Wallet balance</th>
                   <th className="pb-2 font-medium">Wallet</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {filtered.filter((m) => m.role === 'resident').map((m) => {
+                {filtered.map((m) => {
                   const benefits = state.transactions.filter((t) => t.userId === m.id && t.type === 'benefit').reduce((s, t) => s + t.amount, 0);
                   const balance = state.transactions.filter((t) => t.userId === m.id).reduce((s, t) => s + t.amount, 0);
                   return (
@@ -111,6 +132,7 @@ export function ManageResidents() {
                       <td className="py-3 pr-4 text-stone-600">{m.flatNumber}</td>
                       <td className="py-3 pr-4 text-stone-600">{num(m.monthlyConsumption)} kWh</td>
                       <td className="py-3 pr-4 text-emerald-700 font-medium">{inr(benefits)}</td>
+                      <td className="py-3 pr-4 text-stone-700">{inr(balance)}</td>
                       <td className="py-3">
                         <Link to="/admin/wallets" className="font-semibold text-emerald-700 hover:text-emerald-800">View</Link>
                       </td>
